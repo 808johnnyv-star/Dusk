@@ -1,5 +1,21 @@
 # Dusk
 
+[Play Dusk in your browser](https://808johnnyv-star.github.io/Dusk/)
+
+## Online co-op
+
+1. Choose **Online co-op** and **Host a game**. Click **Copy invite link** and send the link to up to three friends.
+2. Friends open the link and choose **Join friend’s game**. No account or installation is needed.
+3. Choose **Start run**. Friends can also join mid-run. Click the player count in the game to copy the invite again.
+
+Each player has a separate camera, health, weapons and ammunition. Materials, defenses, loot and the day cycle are shared. Press T near a downed teammate to revive them. The host chooses the camp, manages crates and carriers, and makes radio and dawn choices.
+
+Keep the host tab active. Esc pauses the world for the host. A guest’s menu leaves the simulation running. The run ends when the host dies or leaves. For a new run, share a new invitation.
+
+Online play uses the Vibedgames relay at party.vibedgames.com. Anyone with the link can join while a slot is open. Share it privately with friends. Solo and local co-op work offline. The bundled multiplayer library and PartySocket license notices are in index.html.
+
+## Getting started
+
 You start outside the ruined university. Walk through the entrance or find another building and press C inside to move your camp there. Press E near supplies to gather four units of wood, metal or earth. You can do these tasks in either order. The first radio call offers steel at the risk of revealing your location to a raider.
 
 Gunfire, building and gathering draw attention. Watch for armed humans as well as the undead. Only the survivor’s death ends a run. Spend points on starting kits and weapons between runs.

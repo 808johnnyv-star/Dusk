@@ -159,17 +159,335 @@ main.title{width:min(100vw,177.77778vh)}.title header,.title footer{display:none
 #volume:focus-visible{outline:2px solid #ffb771;outline-offset:2px}
 @container (max-width:1080px){#mixer{column-gap:5px;grid-template-columns:auto 88px}main:not(.title) header .sub{display:none}}
 @container (max-width:930px){main:not(.title) #stock canvas{display:none}}
-#status #goal{display:block;white-space:pre-line;color:#f6be70;line-height:1.35;padding-top:4px}#status #goal[hidden]{display:none}#status #squad{display:block;white-space:pre-line;color:#9bdfe5;line-height:1.45;border-top:1px solid #77857255;margin-top:5px;padding-top:4px}#status #squad[hidden]{display:none}@container (max-width:1250px){main:not(.title) #hint{display:none}main:not(.title) #tools button{padding:5px;gap:5px;min-width:0}}@container (max-width:1030px){main:not(.title) #tools canvas{display:none}}</style>
+#status #goal{display:block;white-space:pre-line;color:#f6be70;line-height:1.35;padding-top:4px}#status #goal[hidden]{display:none}#status #squad{display:block;white-space:pre-line;color:#9bdfe5;line-height:1.45;border-top:1px solid #77857255;margin-top:5px;padding-top:4px}#status #squad[hidden]{display:none}@container (max-width:1250px){main:not(.title) #hint{display:none}main:not(.title) #tools button{padding:5px;gap:5px;min-width:0}}@container (max-width:1030px){main:not(.title) #tools canvas{display:none}}#netHUD{position:absolute;right:2%;bottom:3%;border:1px solid #8da789;background:#101915ec;color:#b5e7ae;min-height:30px;padding:6px 10px;font:700 clamp(10px,1.05vw,14px) 'Segoe UI',sans-serif}#netHUD[hidden]{display:none}#joinCode{padding:13px;width:100%;background:#0e1716;border:1px solid #9f9766;border-radius:4px;font:14px 'Segoe UI';color:#e8e7cc;user-select:text}#roomError{color:#ff9d80}@container(max-width:1040px){#netHUD{bottom:11%}} main.title #panel{max-height:100%;overflow:auto}</style>
 <main>
 <header><div class=row><svg width=44 height=40 viewBox="0 0 44 40" fill="#ff9f50"><path d="M4 24a18 18 0 0 1 36 0h-6a12 12 0 0 0-24 0zM0 26h44v3H0zm6 6h32v3H6zm9 6h14v2H15z"/></svg><strong>DUSK</strong><small class=sub>Last<br>camp</small></div>
 <div class=row><strong id=day>DAY 01</strong><div><i id=clock></i><small id=phase></small></div></div>
 <div class=row id=stock></div><div id=mixer><button id=sound onclick="toggleSound()" aria-pressed="true">Sound on</button><button id=musicToggle aria-pressed="true" onclick="toggleMusic()">Music on</button><label for="volume">Volume <output id=volumeValue for="volume">50%</output></label><input id=volume type=range min=0 max=100 step=1 value=50 aria-label="Game volume"></div><button onclick="pauseGame()">Field guide <kbd>Esc</kbd></button></header>
 <div id=view><canvas id=map width=768 height=432></canvas>
 <div id=status><b>SURVIVOR <span id=life></span></b><progress id=hp max=100></progress><b>CAMP <span id=base></span></b><progress id=ch max=100></progress><small id=pack></small><div id=rounds><strong id=caliber style="font:inherit"></strong><i id=count></i></div><small id=backup></small><small id=goal></small><small id=squad hidden></small></div>
-<div id=tip></div><div id=notice hidden></div><div id=overlay hidden><div id=panel></div></div></div>
+<button id=netHUD hidden onclick="copyInvite()" title="Copy the link to this room"></button><div id=tip></div><div id=notice hidden></div><div id=overlay hidden><div id=panel></div></div></div>
 <footer><div class=row id=tools></div><span id=hint><kbd>WASD</kbd> Move &nbsp; <kbd>← →</kbd> Orbit &nbsp; <kbd>G</kbd> View</span><button id=skip onclick="rush()">Call swarm <i>▶▶</i></button></footer>
 </main>
 <script>
+/* MIT License
+
+Copyright (c) 2023 Kaiyu Hsu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License:
+
+Copyright (c) 2010-2012, Joe Walnes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE. */
+var DuskNet=(()=>{var L=Object.defineProperty;var xt=Object.getOwnPropertyDescriptor;var Ot=Object.getOwnPropertyNames;var Rt=Object.prototype.hasOwnProperty;var Ct=(i,t)=>{for(var e in t)L(i,e,{get:t[e],enumerable:!0})},Nt=(i,t,e,s)=>{if(t&&typeof t=="object"||typeof t=="function")for(let n of Ot(t))!Rt.call(i,n)&&n!==e&&L(i,n,{get:()=>t[n],enumerable:!(s=xt(t,n))||s.enumerable});return i};var Pt=i=>Nt(L({},"__esModule",{value:!0}),i);var he={};Ct(he,{FixedRate:()=>I,Interpolator:()=>k,MultiplayerClient:()=>w});(!globalThis.EventTarget||!globalThis.Event)&&console.error(`
+  PartySocket requires a global 'EventTarget' class to be available!
+  You can polyfill this global by adding this to your code before any partysocket imports: 
+  
+  \`\`\`
+  import 'partysocket/event-target-polyfill';
+  \`\`\`
+  Please file an issue at https://github.com/partykit/partykit if you're still having trouble.
+`);var ht=class extends Event{message;error;constructor(i,t){super("error",t),this.message=i.message,this.error=i}},lt=class extends Event{code;reason;wasClean=!0;constructor(i=1e3,t="",e){super("close",e),this.code=i,this.reason=t}},v={Event,ErrorEvent:ht,CloseEvent:lt};function Lt(i,t){if(!i)throw new Error(t)}function vt(i){return new i.constructor(i.type,i)}function Dt(i){return"data"in i?new MessageEvent(i.type,i):"code"in i||"reason"in i?new lt(i.code||1999,i.reason||"unknown reason",i):"error"in i?new ht(i.error,i):new Event(i.type,i)}var Yt=typeof process<"u"&&typeof process.versions?.node<"u",Ut=typeof navigator<"u"&&navigator.product==="ReactNative",x=Yt||Ut?Dt:vt,m={maxReconnectionDelay:1e4,minReconnectionDelay:3e3,minUptime:5e3,reconnectionDelayGrowFactor:1.3,connectionTimeout:4e3,maxRetries:Number.POSITIVE_INFINITY,maxEnqueuedMessages:Number.POSITIVE_INFINITY,startClosed:!1,debug:!1},at=!1;function jt(){}var ct=class p extends EventTarget{_ws;_retryCount=-1;_uptimeTimeout;_connectTimeout;_shouldReconnect=!0;_connectLock=!1;_binaryType="blob";_closeCalled=!1;_didWarnAboutClosedSend=!1;_messageQueue=[];_debugLogger=console.log.bind(console);_url;_protocols;_options;constructor(t,e,s={}){super(),this._url=t,this._protocols=e,this._options=s,this._options.startClosed&&(this._shouldReconnect=!1),this._options.debugLogger&&(this._debugLogger=this._options.debugLogger),this._connect()}static get CONNECTING(){return 0}static get OPEN(){return 1}static get CLOSING(){return 2}static get CLOSED(){return 3}get CONNECTING(){return p.CONNECTING}get OPEN(){return p.OPEN}get CLOSING(){return p.CLOSING}get CLOSED(){return p.CLOSED}get binaryType(){return this._ws?this._ws.binaryType:this._binaryType}set binaryType(t){this._binaryType=t,this._ws&&(this._ws.binaryType=t)}get retryCount(){return Math.max(this._retryCount,0)}get bufferedAmount(){return this._messageQueue.reduce((t,e)=>(typeof e=="string"?t+=e.length:e instanceof Blob?t+=e.size:t+=e.byteLength,t),0)+(this._ws?this._ws.bufferedAmount:0)}get extensions(){return this._ws?this._ws.extensions:""}get protocol(){return this._ws?this._ws.protocol:""}get readyState(){return this._closeCalled?p.CLOSED:this._ws?this._ws.readyState:this._options.startClosed?p.CLOSED:p.CONNECTING}get url(){return this._ws?this._ws.url:""}get shouldReconnect(){return this._shouldReconnect}onclose=null;onerror=null;onmessage=null;onopen=null;close(t=1e3,e){if(this._closeCalled=!0,this._shouldReconnect=!1,this._clearTimeouts(),!this._ws){this._debug("close enqueued: no ws instance");return}if(this._ws.readyState===this.CLOSED||this._ws.readyState===this.CLOSING){this._debug("close: already closing or closed");return}this._disconnect(t,e)}reconnect(t,e){this._shouldReconnect=!0,this._closeCalled=!1,this._didWarnAboutClosedSend=!1,this._retryCount=-1,!this._ws||this._ws.readyState===this.CLOSED||this._ws.readyState===this.CLOSING?this._connect():(this._disconnect(t,e),this._connect())}send(t){if(this._ws&&this._ws.readyState===this.OPEN)return this._debug("send",t),this._ws.send(t),!0;this._closeCalled&&!this._didWarnAboutClosedSend&&(this._didWarnAboutClosedSend=!0,console.warn("ReconnectingWebSocket: send() was called after close(). The message has been buffered, but it will only be delivered if reconnect() is called on this socket. If this socket has been discarded, the message is lost \u2014 this usually means a stale socket reference is being used."));let{maxEnqueuedMessages:e=m.maxEnqueuedMessages}=this._options;return this._messageQueue.length<e&&(this._debug("enqueue",t),this._messageQueue.push(t)),!1}drainQueuedMessages(){let t=this._messageQueue;return this._messageQueue=[],t}_debug(...t){this._options.debug&&this._debugLogger("RWS>",...t)}_getNextDelay(){let{reconnectionDelayGrowFactor:t=m.reconnectionDelayGrowFactor,minReconnectionDelay:e=m.minReconnectionDelay,maxReconnectionDelay:s=m.maxReconnectionDelay}=this._options,n=0;return this._retryCount>0&&(n=e*t**(this._retryCount-1),n>s&&(n=s)),this._debug("next delay",n),n}_wait(){return new Promise(t=>{setTimeout(t,this._getNextDelay())})}_getNextProtocols(t){if(!t)return Promise.resolve(null);if(typeof t=="string"||Array.isArray(t))return Promise.resolve(t);if(typeof t=="function"){let e=t();if(!e)return Promise.resolve(null);if(typeof e=="string"||Array.isArray(e))return Promise.resolve(e);if(e.then)return e}throw Error("Invalid protocols")}_getNextUrl(t){if(typeof t=="string")return Promise.resolve(t);if(typeof t=="function"){let e=t();if(typeof e=="string")return Promise.resolve(e);if(e.then)return e}throw Error("Invalid URL")}_connect(){if(this._connectLock||!this._shouldReconnect)return;this._connectLock=!0;let{maxRetries:t=m.maxRetries,connectionTimeout:e=m.connectionTimeout}=this._options;if(this._retryCount>=t){this._debug("max retries reached",this._retryCount,">=",t),this._connectLock=!1;return}this._retryCount++,this._debug("connect",this._retryCount),this._removeListeners(),this._wait().then(()=>Promise.all([this._getNextUrl(this._url),this._getNextProtocols(this._protocols||null)])).then(([s,n])=>{if(this._closeCalled){this._connectLock=!1;return}!this._options.WebSocket&&typeof WebSocket>"u"&&!at&&(console.error(`\u203C\uFE0F No WebSocket implementation available. You should define options.WebSocket. 
+
+For example, if you're using node.js, run \`npm install ws\`, and then in your code:
+
+import PartySocket from 'partysocket';
+import WS from 'ws';
+
+const partysocket = new PartySocket({
+  host: "127.0.0.1:1999",
+  room: "test-room",
+  WebSocket: WS
+});
+
+`),at=!0);let r=this._options.WebSocket||WebSocket;this._debug("connect",{url:s,protocols:n}),this._ws=n?new r(s,n):new r(s),this._ws.binaryType=this._binaryType,this._connectLock=!1,this._addListeners(),this._connectTimeout=setTimeout(()=>this._handleTimeout(),e)}).catch(s=>{this._connectLock=!1,this._handleError(new v.ErrorEvent(Error(s.message),this))})}_handleTimeout(){this._debug("timeout event"),this._handleError(new v.ErrorEvent(Error("TIMEOUT"),this))}_disconnect(t=1e3,e){if(this._clearTimeouts(),!!this._ws){this._removeListeners();try{(this._ws.readyState===this.OPEN||this._ws.readyState===this.CONNECTING)&&this._ws.close(t,e),this._handleClose(new v.CloseEvent(t,e,this))}catch{}}}_acceptOpen(){this._debug("accept open"),this._retryCount=0}_handleOpen=t=>{this._debug("open event");let{minUptime:e=m.minUptime}=this._options;clearTimeout(this._connectTimeout),this._uptimeTimeout=setTimeout(()=>this._acceptOpen(),e),Lt(this._ws,"WebSocket is not defined"),this._ws.binaryType=this._binaryType,this._messageQueue.forEach(s=>{this._ws?.send(s)}),this._messageQueue=[],this.onopen&&this.onopen(t),this.dispatchEvent(x(t))};_handleMessage=t=>{this._debug("message event"),this.onmessage&&this.onmessage(t),this.dispatchEvent(x(t))};_handleError=t=>{this._debug("error event",t.message),this._disconnect(void 0,t.message==="TIMEOUT"?"timeout":void 0),this.onerror&&this.onerror(t),this._debug("exec error listeners"),this.dispatchEvent(x(t)),this._connect()};_handleClose=t=>{this._debug("close event"),this._clearTimeouts(),this._options.shouldReconnectOnClose&&!this._options.shouldReconnectOnClose(t)&&(this._shouldReconnect=!1),this._shouldReconnect&&this._connect(),this.onclose&&this.onclose(t),this.dispatchEvent(x(t))};_removeListeners(){this._ws&&(this._debug("removeListeners"),this._ws.removeEventListener("open",this._handleOpen),this._ws.removeEventListener("close",this._handleClose),this._ws.removeEventListener("message",this._handleMessage),this._ws.removeEventListener("error",this._handleError),this._ws.addEventListener("error",jt))}_addListeners(){this._ws&&(this._debug("addListeners"),this._ws.addEventListener("open",this._handleOpen),this._ws.addEventListener("close",this._handleClose),this._ws.addEventListener("message",this._handleMessage),this._ws.addEventListener("error",this._handleError))}_clearTimeouts(){clearTimeout(this._connectTimeout),clearTimeout(this._uptimeTimeout)}};var Wt=i=>i[1]!==null&&i[1]!==void 0;function Ht(){if(crypto?.randomUUID)return crypto.randomUUID();let i=Date.now(),t=performance?.now&&performance.now()*1e3||0;return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(e){let s=Math.random()*16;return i>0?(s=(i+s)%16|0,i=Math.floor(i/16)):(s=(t+s)%16|0,t=Math.floor(t/16)),(e==="x"?s:s&3|8).toString(16)})}function dt(i,t,e={}){let{host:s,path:n,protocol:r,room:o,party:h,basePath:a,prefix:c,query:u}=i,l=s.replace(/^(http|https|ws|wss):\/\//,"");if(l.endsWith("/")&&(l=l.slice(0,-1)),n?.startsWith("/"))throw new Error("path must not start with a slash");let st=h??"main",it=n?`/${n}`:"",nt=r||(l.startsWith("localhost:")||l.startsWith("127.0.0.1:")||l.startsWith("192.168.")||l.startsWith("10.")||l.startsWith("172.")&&l.split(".")[1]>="16"&&l.split(".")[1]<="31"||l.startsWith("[::ffff:7f00:1]:")?t:`${t}s`),rt=`${nt}://${l}/${a||`${c||"parties"}/${st}/${o}`}${it}`,ot=(kt={})=>`${rt}?${new URLSearchParams([...Object.entries(e),...Object.entries(kt).filter(Wt)])}`,At=typeof u=="function"?async()=>ot(await u()):ot(u);return{host:l,path:it,room:o,name:st,protocol:nt,partyUrl:rt,urlProvider:At}}var D=class extends ct{_pk;_pkurl;name;room;host;path;basePath;constructor(i){let t=ut(i);if(super(t.urlProvider,t.protocols,t.socketOptions),this.partySocketOptions=i,this.setWSProperties(t),!i.startClosed&&!this.room&&!this.basePath)throw this.close(),new Error("Either room or basePath must be provided to connect. Use startClosed: true to create a socket and set them via updateProperties before calling reconnect().");i.disableNameValidation||(i.party?.includes("/")&&console.warn(`PartySocket: party name "${i.party}" contains forward slash which may cause routing issues. Consider using a name without forward slashes or set disableNameValidation: true to bypass this warning.`),i.room?.includes("/")&&console.warn(`PartySocket: room name "${i.room}" contains forward slash which may cause routing issues. Consider using a name without forward slashes or set disableNameValidation: true to bypass this warning.`))}updateProperties(i){let t=ut({...this.partySocketOptions,...i,host:i.host??this.host,room:i.room??this.room,path:i.path??this.path,basePath:i.basePath??this.basePath});this._url=t.urlProvider,this._protocols=t.protocols,this._options=t.socketOptions,this.setWSProperties(t)}setWSProperties(i){let{_pk:t,_pkurl:e,name:s,room:n,host:r,path:o,basePath:h}=i;this._pk=t,this._pkurl=e,this.name=s,this.room=n,this.host=r,this.path=o,this.basePath=h}reconnect(i,t){if(!this.host)throw new Error("The host must be set before connecting, use `updateProperties` method to set it or pass it to the constructor.");if(!this.room&&!this.basePath)throw new Error("The room (or basePath) must be set before connecting, use `updateProperties` method to set it or pass it to the constructor.");super.reconnect(i,t)}get id(){return this._pk}get roomUrl(){return this._pkurl}static async fetch(i,t){let e=dt(i,"http"),s=typeof e.urlProvider=="string"?e.urlProvider:await e.urlProvider();return(i.fetch??fetch)(s,t)}};function ut(i){let{id:t,host:e,path:s,party:n,room:r,protocol:o,query:h,protocols:a,...c}=i,u=t||Ht(),l=dt(i,"ws",{_pk:u});return{_pk:u,_pkurl:l.partyUrl,name:l.name,room:l.room,host:l.host,path:l.path,basePath:i.basePath,protocols:a,socketOptions:c,urlProvider:l.urlProvider}}var f={frames:0,stalled:0,starved:0,updates:0},Y=new Set,ft=!1,pt=()=>({...f}),Ft={clients:()=>[...Y].map(i=>i.netInfo()),reset:()=>{f.frames=0,f.stalled=0,f.starved=0,f.updates=0},stats:pt},U=()=>{ft||(ft=!0,Object.defineProperty(globalThis,"__VG_NET__",{configurable:!0,value:Ft}))},_t=(i,t)=>{U(),f.frames+=1,i>0&&(f.starved+=1),i>t&&(f.stalled+=1)},mt=()=>{U(),f.updates+=1},yt=i=>(U(),Y.add(i),()=>{Y.delete(i)});var j=i=>{if(i===null||Number.isFinite(i))return!0;if(Array.isArray(i))return i.every(e=>j(e));let t=Object.prototype.toString.call(i);return t==="[object String]"||t==="[object Boolean]"?!0:t==="[object Object]"&&i instanceof Object&&Object.values(i).every(e=>j(e))},R=i=>{let t=JSON.parse(i);if(!j(t))throw new TypeError("not JSON");return t},b=new Set(["__proto__","constructor","prototype"]),O=(i,t)=>{if(t>32)return"nesting exceeds 32 levels";if(Array.isArray(i)){for(let e of i){if(!(e instanceof Object))continue;let s=O(e,t+1);if(s!==null&&s!=="")return s}return null}if(i instanceof Object)for(let e in i){if(!Object.hasOwn(i,e))continue;if(b.has(e))return`forbidden key "${e}"`;let s=i[e];if(s===void 0||!(s instanceof Object))continue;let n=O(s,t+1);if(n!==null&&n!=="")return n}return null};var _=i=>i instanceof Object&&!Array.isArray(i),S=i=>i!=null&&!(i instanceof Object)&&String(i)===i,X=i=>Number.isSafeInteger(i)&&Number(i)>=0,g=(i,t)=>Object.hasOwn(i,t)?i[t]:void 0,y=i=>{if(Array.isArray(i))return i.map(t=>y(t??null));if(_(i)){let t={};for(let e of Object.keys(i)){let s=i[e];s!==void 0&&!b.has(e)&&(t[e]=y(s))}return t}return i},H=(i,t,e,s)=>{i!==t&&(_(i)&&_(t)||Array.isArray(i)&&Array.isArray(t)&&i.length===t.length?F(i,t,e,s):s.push([[...e],t]))},F=(i,t,e,s)=>{let n=s.length;if(Array.isArray(i)&&Array.isArray(t))for(let a=0;a<t.length;a+=1)e.push(a),H(i[a],t[a]??null,e,s),e.pop();else if(_(i)&&_(t)){for(let a of Object.keys(t)){let c=t[a];c!==void 0&&(e.push(a),H(g(i,a),c,e,s),e.pop())}for(let a of Object.keys(i))i[a]!==void 0&&g(t,a)===void 0&&s.push([[...e,a]])}if(s.length-n<2)return;let r=JSON.stringify(s.slice(n)).length,o=Array.isArray(t)?t.length:Object.keys(t).length;if(r<=2*o)return;let h=[[...e],t];JSON.stringify(h).length<r&&(s.length=n,s.push(h))},E=(i,t,e)=>{let s=[];if(e===void 0)return F(i,t,[],s),s;for(let n of e){let r=g(t,n);r!==void 0?H(g(i,n),r,[n],s):g(i,n)!==void 0&&s.push([[n]])}return s},gt=(i,t)=>{if(t.has(i))return i;let e={...i};return t.add(e),e},Xt=(i,t)=>{if(!Array.isArray(i))return gt(i,t);if(t.has(i))return i;let e=[...i];return t.add(e),e},$t=(i,t)=>Array.isArray(i)?X(t)?i[t]:void 0:S(t)?g(i,t):void 0,Bt=(i,t,e)=>{let[s]=t,n=t.length===2?t[1]:void 0;if(s.length===0)return _(n)?n:i;if(s.some(a=>S(a)&&b.has(a)))return i;let r=gt(i,e),o=r;for(let a=0;a<s.length-1;a+=1){let c=s[a]??"",u=$t(o,c),l;if(_(u)||Array.isArray(u))l=Xt(u,e);else if(n!==void 0&&S(c)&&!Array.isArray(o))l={},e.add(l);else return i;Array.isArray(o)?o[Number(c)]=l:o[String(c)]=l,o=l}let h=s.at(-1)??"";return Array.isArray(o)?n!==void 0&&X(h)&&h<o.length&&(o[h]=n):S(h)&&(n===void 0?Reflect.deleteProperty(o,h):o[h]=n),r},T=(i,t)=>{let e=new Set,s=i;for(let n of t)s=Bt(s,n,e);return s},$=i=>i.map(t=>t.length===2?[[...t[0]],y(t[1])]:[[...t[0]]]),Gt=i=>S(i)&&!b.has(i)||X(i),B=i=>{if(!Array.isArray(i))return"a state patch is a list of ops";let t=[];for(let e of i){if(!Array.isArray(e)||e.length!==1&&e.length!==2)return"an op is [path, value] or [path]";let[s]=e;if(!Array.isArray(s)||!s.every(Gt))return"a path is a list of keys and indices";if(s.length>32)return`nesting exceeds ${32} levels`;if(e.length===1){if(s.length===0)return"the whole state cannot be deleted";t.push([s]);continue}let n=e[1]??null;if(s.length===0&&!_(n))return"the whole state must be an object";let r=n instanceof Object?O(n,s.length+1):null;if(r!==null)return r;t.push([s,n])}return t};var bt=()=>performance.now();var M=class{samples=[];target=null;applied=null;lastRead=0;bestRtt=Number.NaN;get synced(){return this.target!==null}get settled(){return this.samples.length>=8}get rtt(){return this.bestRtt}sample(t,e,s=bt()){let n=Math.max(0,s-t);for(this.samples.push({offset:e-(t+s)/2,rtt:n});this.samples.length>8;)this.samples.shift();let[r]=this.samples;for(let o of this.samples)(r===void 0||o.rtt<r.rtt)&&(r=o);r!==void 0&&(this.target=r.offset,this.bestRtt=r.rtt)}adoptLocal(){this.target===null&&(this.target=0,this.bestRtt=0)}now(t=bt()){let{target:e}=this;if(e===null)return t;if(this.applied===null||Math.abs(e-this.applied)>250)this.applied=e;else{let s=Math.max(0,t-this.lastRead)*.1;this.applied+=Math.max(-s,Math.min(s,e-this.applied))}return this.lastRead=t,t+this.applied}};var G=["__proto__","constructor","prototype"];var V="_room",K="_maxPlayers",q="_reconnectToken";var d="solo";var Vt={claim:!0,claims_cleared:!0,event:!0,host:!0,ping:!0,player_connection:!0,player_joined:!0,player_left:!0,player_state:!0,player_visibility:!0,room_full:!0,room_info:!0,state_patch:!0,sync:!0,tick:!0,time:!0},Kt=i=>i instanceof Object&&"type"in i&&String(i.type)===i.type&&Object.hasOwn(Vt,i.type)&&(i.type==="ping"||"data"in i),St=i=>i===void 0?void 0:[i].flat(),Et=(i,t,e,s)=>{let n={event:i,payload:t};return e&&(n.to=e),s&&(n.except=s),n},C=(i,t)=>{for(let[e,s]of Object.entries(t))s===null?i.delete(e):i.set(e,s)},qt=[0,100,250,500],Qt=500,Jt=100,Zt=i=>{let t={};return i.tickRate!==void 0&&(t.tickRate=i.tickRate),i.interest!==void 0&&(t.interest=i.interest),i.limits!==void 0&&(t.limits=i.limits),i.lobby!==void 0&&(t.lobby=i.lobby),Object.keys(t).length>0?t:null},Tt={locked:!1,meta:{}},N=globalThis,zt=()=>{let i=N.requestAnimationFrame?.bind(N),t=N.cancelAnimationFrame?.bind(N);return i===void 0||t===void 0?null:{cancel:t,request:i}},te=globalThis,ee=()=>{let i=te.crypto?.randomUUID?.();return i||`t-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`},Mt=i=>!(i instanceof Object),se=(i,t)=>{let e=null;for(let s of Object.keys(t)){let n=t[s];n!==void 0&&(Mt(n)&&Mt(i[s])&&Object.is(i[s],n)||(e??={},e[s]=n))}return e},wt=i=>i instanceof Object&&!Array.isArray(i)?i:{},P=i=>typeof i=="function",w=class{socket=null;listeners=new Set;initialStateApplied=!1;remoteStateSeen=!1;options;cap;reconnectToken=ee();heartbeatRaf=null;frames;heartbeatTimer=null;lastHeartbeatAt=0;admitted=!1;fallbackElapsed=0;lastFrameAt=null;fallbackTimer=null;claimTimers=new Map;outbox=new Map;flushScheduled=!1;sharedDirty=null;shadow={};warnedAsyncSchema=!1;warnedRefusedPatch=!1;clock=new M;lastProbeAt=Number.NEGATIVE_INFINITY;probeTimers=[];_claims={};_roomInfo=Tt;ticks=null;heldInput=null;_connectionStatus="connecting";_playerId=null;_hostId=null;_sharedState;_players={};_room;snapshot=null;untrack;_onEvent;_onClaim;_onTick;_myState={};constructor(t){this.options=t,this.frames=t.frames??zt(),this._sharedState=t.initialState??{},this._onEvent=t.onEvent,this._onClaim=t.onClaim,this._onTick=t.onTick,this._room=t.room,this.cap=t.maxPlayers!==void 0&&t.maxPlayers!==0&&t.maxPlayers>0?Math.floor(t.maxPlayers):null,t.initialState&&this.passesSchema("sharedState","outgoing",t.initialState),t.offline===!0?this.enterOffline():(this.socket=this.dial(),this.startHeartbeat()),this.untrack=yt({netInfo:()=>({isHost:this._playerId!==null&&this._hostId===this._playerId,playerId:this._playerId,room:this._room,rttMs:Number.isNaN(this.clock.rtt)?null:this.clock.rtt,status:this._connectionStatus})})}dial(){let t=new D({host:this.options.host,party:this.options.party,query:this.connectionQuery(),room:this.options.room});return t.addEventListener("open",this.handleTransport),t.addEventListener("message",this.handleMessage),t.addEventListener("close",this.handleTransport),t.addEventListener("error",this.handleTransport),t}hangUp(){let{socket:t}=this;t&&(this.socket=null,t.removeEventListener("open",this.handleTransport),t.removeEventListener("message",this.handleMessage),t.removeEventListener("close",this.handleTransport),t.removeEventListener("error",this.handleTransport),t.close())}startHeartbeat(){let t=s=>{if(this.checkFallback(s),this._connectionStatus==="offline")return;s-this.lastHeartbeatAt>=2e3&&(this.lastHeartbeatAt=s,this._connectionStatus==="connected"&&this.send({type:"heartbeat"}));let n=this.clock.settled?5e3:Qt;s-this.lastProbeAt>=n&&(this.lastProbeAt=s,this.probeTime())},e=this.frames?.request??null;if(e===null){this.heartbeatTimer=setInterval(()=>{this._connectionStatus==="connected"&&this.send({type:"heartbeat"})},2e3);let{fallbackMs:s}=this.options;s!==void 0&&(this.fallbackTimer=setTimeout(()=>{this.fallbackTimer=null,this.admitted||this.goOffline()},s))}else{let s=n=>{this.heartbeatRaf=e(s),t(n)};this.heartbeatRaf=e(s)}}checkFallback(t){let{fallbackMs:e}=this.options;if(e===void 0||this.admitted)return;let s=this.lastFrameAt??t;this.lastFrameAt=t,this.fallbackElapsed+=Math.min(Math.max(0,t-s),Jt),this.fallbackElapsed>=e&&this.goOffline()}stopTimers(){for(let t of this.probeTimers)clearTimeout(t);this.probeTimers=[],this.heartbeatRaf!==null&&(this.frames?.cancel(this.heartbeatRaf),this.heartbeatRaf=null),this.heartbeatTimer!==null&&(clearInterval(this.heartbeatTimer),this.heartbeatTimer=null),this.fallbackTimer!==null&&(clearTimeout(this.fallbackTimer),this.fallbackTimer=null)}enterOffline(){this._connectionStatus="offline",this._playerId=d,this._hostId=d,this._players={[d]:{connected:!0,id:d,state:this._myState}},this.ticks=null,this.clock.adoptLocal()}connectionQuery(){let t=Zt(this.options);return{[q]:this.reconnectToken,[K]:this.cap===null?void 0:String(this.cap),[V]:t?JSON.stringify(t):void 0}}redirectTo(t,e){this._room=t,this.cap=e>0?e:this.cap,this._connectionStatus=this.admitted?"reconnecting":"connecting",this.initialStateApplied=!1,this.remoteStateSeen=!1,this._players={},this._hostId=null,this._playerId=null,this._sharedState=this.options.initialState??{},this._claims={},this._roomInfo=Tt,this.ticks=null,this.heldInput=null,this.outbox.clear(),this.sharedDirty=null,this.shadow={},this.socket?.updateProperties({query:this.connectionQuery(),room:t}),this.socket?.reconnect(),this.notify()}get connectionStatus(){return this._connectionStatus}get playerId(){return this._playerId}get hostId(){return this._hostId}get sharedState(){return this._sharedState}get players(){return this._players}get isHost(){return this._hostId!==null&&this._hostId===this._playerId}get room(){return this._room}get roomInfo(){return this._roomInfo}getSnapshot(){let t=this.snapshot;return t!==null&&t.claims===this._claims&&t.connectionStatus===this._connectionStatus&&t.hostId===this._hostId&&t.playerId===this._playerId&&t.players===this._players&&t.room===this._room&&t.roomInfo===this._roomInfo&&t.sharedState===this._sharedState?t:(this.snapshot={claims:this._claims,connectionStatus:this._connectionStatus,hostId:this._hostId,playerId:this._playerId,players:this._players,room:this._room,roomInfo:this._roomInfo,sharedState:this._sharedState},this.snapshot)}get serverClock(){return this.clock}serverNow(t){return this.clock.now(t)}get rtt(){return this.clock.rtt}get claims(){return this._claims}ownerOf(t){let e=this._claims[t];return!e||e.until!==void 0&&e.until<=this.serverNow()?null:e.owner}claim(t,e){if(G.includes(t)){console.warn(`"${t}" is reserved; the server refuses it as a claim key.`);return}let s=e?.ttlMs;if(s!==void 0&&(!Number.isFinite(s)||s<=0)){console.warn(`claim("${t}"): ttlMs ${s} is not a positive number; the server refuses it.`);return}if(this._connectionStatus==="offline"){this.clearClaimTimer(t),s!==void 0&&this.claimTimers.set(t,setTimeout(()=>{this.release(t)},s)),this.applyClaim(t,d,s===void 0?void 0:this.serverNow()+s),this.notify();return}this.flushOutbox(),this.send({data:s===void 0?{key:t}:{key:t,ttl:s},type:"claim"})}release(t){if(this._connectionStatus==="offline"){this.clearClaimTimer(t),t in this._claims&&(this.applyClaim(t,null),this.notify());return}this.flushOutbox(),this.send({data:{key:t},type:"release"})}clearClaims(t=""){if(this._connectionStatus==="offline"){for(let e of this.claimTimers.keys())e.startsWith(t)&&this.clearClaimTimer(e);this.applyClaimsCleared(t),this.notify();return}this.flushOutbox(),this.send({data:{prefix:t},type:"clear_claims"})}clearClaimTimer(t){let e=this.claimTimers.get(t);e!==void 0&&(clearTimeout(e),this.claimTimers.delete(t))}get tickClock(){let{ticks:t}=this;return t?{epoch:t.epoch,ms:t.ms,n:t.n}:null}tickInputs(t){let{ticks:e}=this,s=t??e?.n??0;if(!e||s<e.base||s>e.n)return null;if(s===e.n)return Object.fromEntries(e.held);let n=new Map(e.baseHeld);for(let[r,o]of e.log){if(r>s)break;C(n,o)}return Object.fromEntries(n)}serverTick(t){let{ticks:e}=this;return e?Math.floor((this.serverNow(t)-e.epoch)/e.ms):Number.NaN}sendInput(t,e){if(JSON.stringify(t).length>1024){console.warn(`Input over ${1024} characters; the server would drop it.`);return}this.heldInput={value:t},this.flushOutbox(),this.dropped||this.send({data:e===void 0?{v:t}:{n:e,v:t},type:"input"})}subscribe(t){return this.listeners.add(t),()=>{this.listeners.delete(t)}}updateSharedState(t){let e=this._sharedState,s=P(t)?t(e):{...e,...t};this.passesSchema("sharedState","outgoing",s)&&(this._sharedState=s,this._connectionStatus!=="offline"&&this.markShared(P(t)?"all":Object.keys(t)),this.notify())}updateMyState(t){if(this._playerId===null||this._playerId==="")return;let e=this._players[this._playerId]?.state??{},s=P(t)?t(e):{...e,...t};if(!this.passesSchema("playerState","outgoing",s))return;let n=this._players[this._playerId]??{id:this._playerId};this._players={...this._players,[this._playerId]:{...n,state:s}},this._myState=s;let r=se(e,P(t)?s:t);if(r&&!this.dropped&&this._connectionStatus!=="offline"){let o=this.outbox.get("player");this.enqueue("player",{kind:"player",patch:o?.kind==="player"?{...o.patch,...r}:r})}this.notify()}sendEvent(t,e,s){let n=St(s?.to),r=St(s?.except);if(this._connectionStatus==="offline"){(n===void 0||n.includes(d))&&r?.includes(d)!==!0&&this._onEvent?.(t,e,d);return}if(s?.coalesce===!0){let o=`event\0${t}\0${n?.join(",")??""}\0${r?.join(",")??""}`;this.enqueue(o,{data:Et(t,e,n,r),kind:"event"});return}this.flushOutbox(),this.send({data:Et(t,e,n,r),type:"emit"})}sendToHost(t,e){let s=this._playerId;if(s!==null&&this._hostId===s){this._onEvent?.(t,e,s);return}let n=this._hostId;n!==null&&this.sendEvent(t,e,{to:n})}setRoomInfo(t){if(this._connectionStatus==="offline"){this._roomInfo={locked:t.locked??this._roomInfo.locked,meta:t.meta??this._roomInfo.meta},this.notify();return}this.flushOutbox(),this.send({data:t,type:"room_info"})}get onEvent(){return this._onEvent}set onEvent(t){this._onEvent=t}get onClaim(){return this._onClaim}set onClaim(t){this._onClaim=t}get onTick(){return this._onTick}set onTick(t){this._onTick=t}setCallbacks(t){this._onClaim=t.onClaim,this._onEvent=t.onEvent,this._onTick=t.onTick}goOffline(){if(this._connectionStatus==="offline")return;this.hangUp(),this.stopTimers(),this.outbox.clear(),this.sharedDirty=null;let t=this._claims;this._claims={},this.enterOffline(),this.reportClaimChanges(t),this.notify()}dropConnection(t=4e3){this.socket?.close(t)}redial(){this.socket?.reconnect()}destroy(){this.untrack(),this.flushOutbox(),this.stopTimers();for(let t of this.claimTimers.values())clearTimeout(t);this.claimTimers.clear(),this.hangUp(),this.listeners.clear()}send(t){this.socket?.send(JSON.stringify(t))}get dropped(){return this._connectionStatus==="reconnecting"}probeTime(){this._connectionStatus==="connected"&&this.send({data:{c:performance.now()},type:"time"})}enqueue(t,e){let[s]=this.outbox.values();s!==void 0&&s.kind==="event"!=(e.kind==="event")&&this.flushOutbox(),this.outbox.set(t,e),this.flushScheduled||(this.flushScheduled=!0,queueMicrotask(()=>{this.flushScheduled=!1,this.flushOutbox()}))}markShared(t){if(t==="all"||this.sharedDirty==="all")this.sharedDirty="all";else{this.sharedDirty??=new Set;for(let e of t)this.sharedDirty.add(e)}this.enqueue("shared",{kind:"shared"})}flushOutbox(){if(this.outbox.size===0)return;let t=[...this.outbox.values()];this.outbox.clear();for(let e of t)e.kind==="shared"?this.sendSharedDiff():e.kind==="player"?this.dropped||this.send({data:e.patch,type:"player_state_patch"}):this.send({data:e.data,type:"emit"})}sendSharedDiff(){let t=this.sharedDirty;t===null||this._connectionStatus!=="connected"||(this.sharedDirty=null,this.sendOps(E(this.shadow,this._sharedState,t==="all"?void 0:t)))}sendOps(t){if(t.length===0)return;let s=JSON.stringify({data:t,type:"state_patch"}),n=s.length>1048576?`${s.length} characters, past the ${1048576} cap`:B(t);if(!Array.isArray(n)){this.warnedRefusedPatch||(this.warnedRefusedPatch=!0,console.warn(`[multiplayer] shared state write not sent \u2014 the server would refuse it: ${n}`)),this.rewindRefused(t);return}this.socket?.send(s),this.shadow=T(this.shadow,$(t))}rewindRefused(t){let e=new Set;for(let[n]of t){let[r]=n;if(r===void 0){this._sharedState=wt(y(this.shadow)),this.notify();return}e.add(String(r))}let s={...this._sharedState};for(let n of e){let r=this.shadow[n];r===void 0?Reflect.deleteProperty(s,n):s[n]=y(r)}this._sharedState=s,this.notify()}passesSchema(t,e,s,n){let{schemas:r}=this.options,o=t==="sharedState"?r?.sharedState:r?.playerState;if(!o||Object.keys(s).length===0)return!0;let h=o["~standard"].validate(s);if(h instanceof Promise)return this.warnedAsyncSchema||(this.warnedAsyncSchema=!0,console.warn("[multiplayer] async schemas are not supported \u2014 validation skipped. Use a synchronous schema.")),!0;if(!h.issues)return!0;let a={channel:t,data:s,direction:e,issues:h.issues};return n!==void 0&&(a.from=n),r?.onViolation?r.onViolation(a):console.warn(`[multiplayer] ${e} ${t} failed schema validation`,h.issues),!1}notify(){for(let t of this.listeners)t()}handleTransport=()=>{this._connectionStatus=this.admitted?"reconnecting":"connecting",this.notify()};maybeSeedInitialState(t){t===this.socket?.id&&this.options.initialState&&!this.initialStateApplied&&!this.remoteStateSeen&&(this.initialStateApplied=!0,this.flushOutbox(),this.sendOps(E(this.shadow,this._sharedState)))}applySync(t){let e=this._hostId!==null&&this._hostId===this._playerId;this._connectionStatus="connected",this.admitted=!0,this._playerId=this.socket?.id??null,this._hostId=t.hostId,this._players=t.players;let s=this._claims;this._claims=t.claims,this._roomInfo=t.info,this.syncTicks(t.tick);for(let n of this.probeTimers)clearTimeout(n);if(this.probeTimers=qt.map(n=>setTimeout(()=>{this.probeTime()},n)),this.lastProbeAt=performance.now(),Object.keys(t.state).length>0&&(this.remoteStateSeen=!0),this.shadow=wt(y(t.state)),e&&t.hostId===this._playerId)this.reassertWorld(t.state);else{let n=Object.keys(this._sharedState).length===0?t.state:{...this._sharedState,...t.state};this.passesSchema("sharedState","incoming",n)&&(this._sharedState=n)}this.maybeSeedInitialState(t.hostId),this.sendSharedDiff(),this._playerId!==null&&this._playerId!==""&&Object.keys(this._myState).length>0&&(this._players={...this._players,[this._playerId]:{...this._players[this._playerId],id:this._playerId,state:this._myState}},this.send({data:this._myState,type:"player_state_patch"})),this.reportClaimChanges(s)}reportClaimChanges(t){let e=this._claims;for(let s of new Set([...Object.keys(t),...Object.keys(e)])){let n=e[s]?.owner??null;(t[s]?.owner??null)!==n&&this._onClaim?.(s,n)}}reassertWorld(t){let e=E(t,this._sharedState,Object.keys(this._sharedState));this._sharedState={...t,...this._sharedState},this.sendOps(e)}applyClaim(t,e,s){if(e===null){let{[t]:n,...r}=this._claims;this._claims=r}else this._claims={...this._claims,[t]:s===void 0?{owner:e}:{owner:e,until:s}};this._onClaim?.(t,e)}syncTicks(t){let e=this.ticks;if(!t){this.ticks=null;return}if(e&&e.epoch===t.epoch&&e.n>=t.base&&e.n<=t.n){let s=new Map(t.log);for(let n=e.n+1;n<=t.n;n+=1)this.applyTick(n,s.get(n)??{})}else{let s=new Map(Object.entries(t.held)),n=new Map(s);for(let[,r]of t.log)C(n,r);this.ticks={base:t.base,baseHeld:s,epoch:t.epoch,held:n,log:[...t.log],ms:t.ms,n:t.n}}this.heldInput&&this.sendInput(this.heldInput.value)}applyTick(t,e){let{ticks:s}=this;if(!s||t<=s.n)return;C(s.held,e),s.n=t,Object.keys(e).length>0&&s.log.push([t,e]);let[n]=s.log;for(;n&&n[0]<=t-600;)s.log.shift(),C(s.baseHeld,n[1]),[s.base]=n,[n]=s.log;s.base=Math.max(s.base,t-600),this._onTick?.({changed:e,inputs:Object.fromEntries(s.held),n:t})}handleMessage=t=>{try{let e=R(String(t.data));Kt(e)&&this.applyMessage(e)&&this.notify()}catch(e){console.error("Failed to process multiplayer message",e)}};applyMessage(t){switch(t.type){case"ping":return this.send({type:"pong"}),!0;case"sync":return this.applySync(t.data),!0;case"player_joined":return this._players={...this._players,[t.data.id]:t.data},!0;case"player_left":{let{[t.data.id]:e,...s}=this._players;return this._players=s,!0}case"host":return this._hostId=t.data.id,this.maybeSeedInitialState(t.data.id),!0;case"state_patch":{if(!Array.isArray(t.data))return!1;this.remoteStateSeen=!0;let e=T(this._sharedState,t.data);return this.passesSchema("sharedState","incoming",e)&&(this._sharedState=e),this.shadow=T(this.shadow,$(t.data)),!0}case"player_state":return this.mergePlayerState(t.data.id,t.data.state),!0;case"player_connection":return this.patchPlayer(t.data.id,{connected:t.data.connected}),!0;case"player_visibility":return this.patchPlayer(t.data.id,{visible:t.data.visible}),!0;case"event":return this._onEvent?.(t.data.event,t.data.payload,t.data.from),!0;case"time":return this.clock.sample(t.data.c,t.data.s),!1;case"claim":return this.applyClaim(t.data.key,t.data.owner,t.data.until),!0;case"claims_cleared":return this.applyClaimsCleared(t.data.prefix),!0;case"tick":return this.applyTick(t.data.n,t.data.i),!1;case"room_info":return this._roomInfo=t.data,!0;case"room_full":return this.redirectTo(t.data.room,t.data.capacity),!1;default:return!0}}mergePlayerState(t,e){let s=this._players[t]??{id:t},n={...s.state,...e};this.passesSchema("playerState","incoming",n,t)&&(this._players={...this._players,[t]:{...s,state:n}})}patchPlayer(t,e){let s=this._players[t];s&&(this._players={...this._players,[t]:{...s,...e}})}applyClaimsCleared(t){let e={},s=[];for(let[n,r]of Object.entries(this._claims))n.startsWith(t)?s.push(n):e[n]=r;this._claims=e;for(let n of s)this._onClaim?.(n,null)}};var I=class{intervalMs;acc=0;constructor(t){if(!(t>0)||!Number.isFinite(t))throw new RangeError(`FixedRate needs a positive finite rate, got ${t}`);this.intervalMs=1e3/t}due(t){return t>0&&(this.acc+=t),this.acc<this.intervalMs?!1:(this.acc-=this.intervalMs,this.acc>=this.intervalMs&&(this.acc%=this.intervalMs),!0)}reset(){this.acc=0}};var tt=()=>performance.now();var A=class{windowMs;buckets=[];target=null;applied=null;lastRead=0;lastStamp=null;gaps=[];holds=[];holdTarget=null;holdApplied=null;holdRead=0;constructor(t={}){this.windowMs=t.windowMs??3e3}get synced(){return this.target!==null}observe(t,e=tt()){let s=e-t,n=this.buckets.at(-1);if(n!==void 0&&e-n.start<1e3)n.min=Math.min(n.min,s);else for(this.buckets.push({min:s,start:e});this.buckets.length>1;){let[o]=this.buckets;if(o===void 0||e-(o.start+1e3)<=this.windowMs)break;this.buckets.shift()}let r=Number.POSITIVE_INFINITY;for(let o of this.buckets)r=Math.min(r,o.min);this.target=r,this.learnHold(t,e)}hold(t=tt(),e=0){let s=this.holdTarget;if(s===null)return 0;if(this.holdApplied===null)this.holdApplied=Math.min(s,e);else{let n=Math.max(0,t-this.holdRead)*.1;this.holdApplied+=Math.max(-n,Math.min(n,s-this.holdApplied))}return this.holdRead=t,this.holdApplied}learnHold(t,e){let s=this.lastStamp;if(s!==null&&t<=s){s-t>1e3&&(this.lastStamp=t,this.gaps.length=0);return}if(this.lastStamp=t,s===null||this.target===null)return;let n=t-s,r=Number.POSITIVE_INFINITY;for(let o of this.gaps)r=Math.min(r,o);if(this.gaps.push(n),this.gaps.length>8&&this.gaps.shift(),!(Number.isFinite(r)&&n>Math.max(r*3,300))){for(this.holds.push({at:e,ms:e-this.target-s});this.holds.length>256||this.holds[0]!==void 0&&e-this.holds[0].at>5e3;)this.holds.shift();if(this.holds.length>=8){let o=this.holds.map(h=>h.ms).toSorted((h,a)=>h-a);this.holdTarget=o[Math.floor((o.length-1)*.95)]??null}}}now(t=tt()){let{target:e}=this;if(e===null)return t;if(this.applied===null||Math.abs(e-this.applied)>250)this.applied=e;else{let s=Math.max(0,t-this.lastRead)*.1;this.applied+=Math.max(-s,Math.min(s,e-this.applied))}return this.lastRead=t,t-this.applied}relearn(){this.buckets.length=0,this.holds.length=0,this.gaps.length=0,this.lastStamp=null}reset(){this.buckets.length=0,this.target=null,this.applied=null,this.holds.length=0,this.gaps.length=0,this.lastStamp=null,this.holdTarget=null,this.holdApplied=null}};var et=()=>performance.now();var ie=1e3,ne=50,re=8,oe=300,k=class{clock;delayMs;maxExtrapolateMs;capacity;blend;ownsClock;samples=[];gaps=[];constructor(t){this.ownsClock=t.clock===void 0,this.clock=t.clock??new A,this.delayMs=t.delayMs??100,this.maxExtrapolateMs=t.maxExtrapolateMs??100,this.capacity=Math.max(2,t.capacity??32),this.blend=t.lerp}get latest(){return this.samples.at(-1)?.value}push(t,e,s=et()){let n=this.samples.at(-1);if(n!==void 0){if(t<=n.t&&n.t-t<ie)return!1;t<n.t?(this.clear(),this.ownsClock&&this.clock.reset?.()):this.bridgeGap(n,t)}for(this.clock.observe?.(t,s),this.samples.push({t,value:e});this.samples.length>this.capacity;)this.samples.shift();return mt(),!0}sample(t=et()){let{samples:e}=this,s=e.at(-1);if(s===void 0)return s;let n=this.renderTime(t);if(_t(n-s.t,this.maxExtrapolateMs),n>=s.t){let r=e.at(-2),o=Math.min(n-s.t,this.maxExtrapolateMs);return r===void 0||o<=0?s.value:this.blend(r.value,s.value,1+o/(s.t-r.t))}for(let r=e.length-2;r>=0;r-=1){let o=e[r],h=e[r+1];if(o!==void 0&&h!==void 0&&o.t<=n)return this.blend(o.value,h.value,(n-o.t)/(h.t-o.t))}return e[0]?.value}renderTime(t=et()){return this.clock.now(t)-Math.max(this.delayMs,this.clock.hold?.(t,this.delayMs)??0)}clear(){this.samples.length=0,this.gaps.length=0}bridgeGap(t,e){let s=e-t.t,n=Number.POSITIVE_INFINITY;for(let r of this.gaps)n=Math.min(n,r);Number.isFinite(n)||(n=ne),this.gaps.push(s),this.gaps.length>re&&this.gaps.shift(),s>Math.max(n*3,oe)&&e-n>t.t&&this.samples.push({t:e-n,value:t.value})}};return Pt(he);})();
+
+// Online rooms. Sole authority stays with the creator of this run.
+const PARTY_HOST='https://party.vibedgames.com',gameURL='https://808johnnyv-star.github.io/Dusk/'
+let net=null,acting=null,worldSeed=0
+const isGuest=()=>!!net&&!net.host
+const roomId=()=>new URLSearchParams(location.hash.slice(1)).get('join')
+const validRoom=id=>/^dusk-[0-9a-f-]{36}$/.test(id||'')
+const inviteURL=()=>gameURL+'#join='+net.id
+function onlineMenu(){
+mode='online';document.querySelector('main').classList.remove('title')
+dialog('Online co-op','<p>Survive together on separate devices. Share materials, fortify a camp and revive each other. Up to four players.</p><p>The host runs the world. Keep the host tab open and active. The run ends when the host dies or leaves.</p><p>Game data travels through the Vibedgames relay. Anyone with the invite can enter.</p><input id="joinCode" placeholder="Paste an invite link to join" aria-label="Invite link" maxlength="240"><p id="roomError"></p>',[
+['Host a game',()=>connectRoom(true,'dusk-'+crypto.randomUUID())],
+['Join by link',()=>{let v=$('joinCode').value.trim().split('#join=').pop();if(validRoom(v))connectRoom(false,v);else $('roomError').textContent='Paste the full link from your host.'}],
+['Main menu',leaveRoom]])
+if(validRoom(roomId())){let panel=$('panel'),join=panel.querySelectorAll('button')[1];$('joinCode').value=location.href;join.textContent='Join friend’s game';panel.insertBefore(join,panel.querySelector('button'));panel.querySelector('h2').textContent='You’re invited to Dusk'}}
+function discardNet(){
+if(!net)return
+let old=net;net=null;old.client?.destroy();$('netHUD').hidden=true
+if(location.hash.startsWith('#join='))try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+}
+function leaveRoom(){discardNet();reset();titleScreen();updateMusic()}
+function lost(reason){
+discardNet();mode='disconnected'
+dialog('Session closed','<p>'+reason+'</p>',[['Main menu',leaveRoom]])}
+async function copyInvite(){
+if(!net)return
+let link=inviteURL()
+try{await navigator.clipboard.writeText(link);if($('copyStatus'))$('copyStatus').textContent='Link copied. Send it to your friends.';else say('Invite link copied')}
+catch{window.prompt('Copy your invite link',link)}}
+function connectRoom(host,id){
+if(net||!validRoom(id))return
+enableAudio()
+let n=net={host,id,ready:false,started:false,peers:new Map(),rate:new DuskNet.FixedRate(host?12:25),since:performance.now(),last:performance.now(),seq:0,travel:[],next:1,frame:0,lastShot:0}
+mode='connecting';document.querySelector('main').classList.remove('title')
+dialog('Connecting…','<p>Contacting the co-op relay.</p>',[['Cancel',leaveRoom]])
+try{n.client=new DuskNet.MultiplayerClient({host:PARTY_HOST,party:'vg-server',room:id,maxPlayers:4,onEvent:(event,data,from)=>{
+if(net!==n)return
+if(host&&event==='play')acceptInput(n,data,from)
+else if(!host&&from===n.client.hostId&&event==='impact'&&Array.isArray(data)){
+let [id,dmg,head,shooter]=data,z=zs.find(a=>a.netId===id)
+if(z&&head)spatter(z)
+if(z&&shooter===n.client.playerId){critical=!!head;hitMark=.14;impacts.push({target:z,x:z.x,y:z.y-38,life:.55,head,dmg})}}
+else if(!host&&from===n.client.hostId&&event==='note'&&typeof data==='string')say(data.slice(0,120))
+}})}catch{lost('Could not reach the relay. Check your connection and try again.')}}
+function showLobby(n){
+mode='lobby'
+let buttons=n.host?[['Copy invite link',copyInvite],['Start run',startRoom],['Cancel',leaveRoom]]:[['Leave room',leaveRoom]]
+dialog(n.host?'Invite friends':'Connected to host','<p id="roster"></p>'+(n.host?'<input id="joinCode" aria-label="Invite link" readonly><p id="copyStatus">Friends can join before or during the run.</p>':'<p>Waiting for your host to start the run.</p>')+'<p>Shared materials · Separate weapons · T to revive<br>Press Esc for room controls. The host chooses the camp and manages storage.</p>',buttons)
+if(n.host){$('joinCode').value=inviteURL();$('joinCode').onclick=e=>e.target.select()}}
+function startRoom(){
+let n=net
+if(!n?.host||!n.client.isHost||n.started)return
+begin();n.started=true;n.client.updateSharedState({seed:worldSeed})
+hostPlayers(n);broadcast(n)}
+function onlinePause(){
+mode='pause'
+dialog(net.host?'Run paused':'Squad online','<p>'+(net.host?'Your squad is waiting. Resume to continue the run.':'The world keeps running while this menu is open.')+'</p><p>WASD move · Mouse aim and shoot · R reload or rotate · 2–6 build · E gather or use gates · F repair · U reinforce · B board · T recruit or revive · M map · Q switch guns</p><p id="copyStatus">The host manages camp, crates, carriers and dawn choices.</p>',[['Resume',resume],['Copy invite link',copyInvite],[net.host?'End session for everyone':'Leave session',leaveRoom]])}
+function hostPlayers(n){
+let ids=Object.keys(n.client.players).filter(id=>id!==n.client.playerId)
+for(let [id,a] of n.peers)if(!ids.includes(id)){
+squad=squad.filter(x=>x!==a);n.peers.delete(id);say(a.name+' left')}
+for(let id of ids){
+if(n.peers.has(id)||n.peers.size>=3)continue
+let i=[2,3,4].find(i=>![...n.peers.values()].some(a=>a.slot===i))
+let k=key(p)
+for(let d of [1,-1,COL,-COL,COL+1,COL-1,-COL-1,-COL+1]){
+if(open(k+d)&&!occupied(k+d)&&dist(p,pos(k+d))<48&&clear(p,pos(k+d),-1,true)){k+=d;break}}
+let pt=k===key(p)?p:pos(k),a=addSurvivor('P'+i,pt.x,pt.y,['#6ae4ff','#dcb4ff','#f8cf70'][i-2],['#246689','#744086','#ad792a'][i-2],true)
+Object.assign(a,{remote:id,slot:i,gun:0,other:0,kit:guns.map((g,j)=>({loaded:j?0:6,reserve:j?0:Infinity,found:!j})),pistolRate:1,reloadTime:1.4,loadScale:1,speed:87,ack:0,credit:12,actions:10})
+n.peers.set(id,a);say(a.name+' joined the squad')}}
+function withPlayer(a,fn){
+let saved=[p,active,runGun,loadout,burst,aim,tool,wallStart,sideways,held,kick,pointer.inside,squad,gateOverride,keys,hitMark,critical]
+a.cap=p.cap;acting=a;squad=[p,...squad.filter(x=>x!==a)]
+p=a;active=a.gun;runGun=a.other;loadout=a.kit;burst=a.burst;pointer.inside=false;tool=0;wallStart=null;keys={}
+try{fn()}finally{
+a.gun=active;a.other=runGun;a.burst=burst;a.loaded=rounds().loaded
+;[p,active,runGun,loadout,burst,aim,tool,wallStart,sideways,held,kick,pointer.inside,squad,gateOverride,keys,hitMark,critical]=saved
+acting=null}}
+function remoteTick(a,dt){
+a.credit=Math.min(32,a.credit+dt*a.speed);a.actions=Math.min(10,a.actions+dt*9);a.cd-=dt
+if(a.reload>0||a.burst)withPlayer(a,()=>{
+tickBurst(dt)
+if(a.reload>0){a.reload=Math.max(0,a.reload-dt);if(!a.reload)finishReload()}})
+poseStep(a,dt)}
+function acceptInput(n,d,id){
+let a=n.peers.get(id)
+if(!a||mode!=='play'||!a.hp||!Array.isArray(d)||d.length!==10||!d.every(Number.isFinite))return
+let [seq,dx,dy,angle,op,t,k,end,side,mark]=d
+if(!Number.isSafeInteger(seq)||seq<=a.ack||Math.abs(angle)>7)return
+a.ack=seq;a.angle=angle
+let length=Math.hypot(dx,dy)
+if(length>0&&length<=33){
+let step=Math.min(a.credit,length),count=Math.ceil(step/3)
+a.credit-=step
+for(let i=0;i<count;i++)move(a,dx/length*step/count,dy/length*step/count)}
+if(!op||a.actions<1||![t,k,end,op].every(Number.isInteger)||t<0||t>5||k<0||k>=N||end<0||end>=N)return
+a.actions--
+withPlayer(a,()=>{
+aim=pos(end)
+if(op===1){
+let z=zs.find(v=>v.netId===mark&&!v.dead)
+if(z&&Math.abs(Math.sin(angle-Math.atan2(z.y-a.y,z.x-a.x)))*dist(a,z)<15&&Math.cos(angle-Math.atan2(z.y-a.y,z.x-a.x))>0)aim=headOf(z)
+else aim={x:-999,y:-999}
+shoot()
+}else if(op===2){
+if(!t||dist(a,pos(k))>98||dist(a,aim)>106)return
+tool=t;sideways=!!side;gateOverride=true;keys.shift=true;wallStart=k
+if(t===4){if(k===end)build()}
+else if(k!==end||!isCover(tiles[k]?.t))placeWalls()
+}else if(op===3){
+let g=nearGate(a)
+if(g){if(g.k===k)gateChange(g,!g.opened);return}
+let item=nearby(a)
+if(item?.crate)return say('The host manages crate storage')
+if(item&&item.k===k)interact(a,item)
+}else if(op===4)reload()
+else if(op===5)switchWeapon()
+else if(op===6)repair()
+else if(op===7)reinforce()
+else if(op===8)board()
+else if(op===9)teamAction()
+else if(op===10&&isCover(t)){tool=t;let b=turnTarget();if(b)turnBuilt(b)}
+else if(op===11){let g=nearGate(a);if(g&&g.k===k)dismantle(g)}
+})}
+
+// Static scenery comes from the shared seed. Send only mutable map layers when they change.
+const mutableTile=a=>isCover(a.t)||names.includes(a.t)||a.t==='tent'
+function serializeMap(){
+return JSON.stringify([Object.values(tiles).filter(mutableTile).map(a=>[a.k,a.t,a.h,a.max,+!!a.steel,+!!a.sideways,+!!a.opened,a.qty??4]),boxes.map(a=>[a.k,a.id]),crates.map(a=>[a.k,a.materials]),containers.map(a=>[+!!a.used,a.id,a.qty,+!!a.swap,a.loaded||0]),buildings.indexOf(baseRoom)])}
+function readMap(str){
+let [layer,ammo,bins,loot,base]=JSON.parse(str)
+for(let a of Object.values(tiles))if(mutableTile(a))delete tiles[a.k]
+for(let [k,t,h,max,steel,sideways,opened,qty] of layer)tiles[k]={...pos(k),k,t,h,max,steel,sideways:!!sideways,opened,qty}
+boxes=ammo.map(([k,id])=>({...pos(k),k,id,ammo:true}))
+crates=bins.map(([k,materials])=>({...pos(k),k,materials,crate:true}))
+loot.forEach(([used,id,qty,swap,loaded],i)=>Object.assign(containers[i],{used,id,qty,swap,loaded}))
+baseRoom=buildings[base]||null;revision++}
+function broadcast(n){
+let mapState=serializeMap(),status=mode==='play'?'play':mode==='dead'?'dead':'pause'
+let quant=Math.round
+let people=[p,...squad].map(a=>[a===p?n.client.playerId:a.remote||'',a===p?'P1':a.name,a.x,a.y,a.angle,a.hp,a===p||a.joined,a.player||a===p,a.down||0,a.reload,a===p?active:a.gun||0,a===p?rounds().loaded:a.loaded,a===p?'#ffbc6e':a.color,a===p?'#b85421':a.coat,a.ack||0,a.other||0,a.kit?.map(r=>[r.loaded,r.reserve])||null,a.reloadTime||1.4])
+let enemies=zs.filter(z=>!z.dead).map(z=>[z.netId??=n.next++,quant(z.x),quant(z.y),quant(z.angle*100),z.t,z.h,+!!z.human,+!!z.exposed,+!!z.see,+!!z.raid,quant(z.cry*10),quant((z.strike||0)*100)])
+let fire=shots.filter(s=>s.age<.23).map(s=>[s.id??=n.next++,s.type,s.angle,s.muzzle,s.eject,s.flight])
+let packet={i:++n.frame,t:Math.round(n.client.serverNow()),status,people,enemies,fire,stock,camp,guard,night,wave,time,kills,remaining,gathered,secured,cap:p.cap,cargo:carriers.map(a=>[a.x,a.y,a.angle,a.slots])}
+let patch={run:JSON.stringify(packet)}
+if(mapState!==n.layer){patch.layer=mapState;n.layer=mapState}
+n.client.updateSharedState(patch)}
+function smoothActor(a,x,y,angle,t){
+a.motion??=new DuskNet.Interpolator({delayMs:100,maxExtrapolateMs:60,lerp:(v,w,r)=>[v[0]+(w[0]-v[0])*r,v[1]+(w[1]-v[1])*r,v[2]+Math.atan2(Math.sin(w[2]-v[2]),Math.cos(w[2]-v[2]))*r]})
+a.motion.push(t,[x,y,angle])}
+function applyRun(n,state){
+let w=JSON.parse(state.run)
+if(w.status==='dead')return lost('The host fell. Your squad survived '+(w.wave-1)+' nights.')
+let me=w.people.find(a=>a[0]===n.client.playerId)
+if(!me)return
+if(!n.started){
+reset(state.seed);n.started=true;n.dx=n.dy=0;started=true;mode='play';$('overlay').hidden=true
+document.querySelector('main').classList.remove('title');updateMusic();say('Joined as '+me[1]+'  ·  Materials are shared')}
+if(n.layer!==state.layer){readMap(state.layer);n.layer=state.layer}
+n.paused=w.status!=='play';n.last=performance.now();n.name=me[1]
+;({stock,guard,night,wave,time,kills,remaining,gathered,secured}=w)
+Object.assign(camp,w.camp)
+n.travel=n.travel.filter(v=>v[0]>me[14])
+let old=p.hp
+Object.assign(p,{x:me[2],y:me[3],hp:me[5],reload:me[9],reloadTime:me[17],cap:w.cap})
+if(old>p.hp)flash=.2
+if(!p.hp||n.paused){n.travel=[];n.dx=n.dy=0;held=false}
+for(let [,x,y] of n.travel)move(p,x,y)
+move(p,n.dx,n.dy)
+let changed=active!==me[10]
+active=me[10];runGun=me[15]
+me[16].forEach(([loaded,reserve],i)=>Object.assign(loadout[i],{loaded,reserve:i?reserve:Infinity}))
+if(changed){showWeapon();select(0)}
+let friends=squad
+squad=w.people.filter(a=>a!==me).map(([id,name,x,y,angle,hp,joined,player,down,reload,gun,loaded,color,coat])=>{
+let a=friends.find(a=>a.name===name)||{x,y,angle}
+smoothActor(a,x,y,angle,w.t)
+return Object.assign(a,{human:true,friendly:true,name,hp,joined,player,down,reload,gun,loaded,color,coat})})
+let prev=new Map(zs.map(z=>[z.netId,z]))
+zs=w.enemies.map(([netId,x,y,r,t,h,human,exposed,see,raid,cry,strike])=>{
+let a=prev.get(netId)||{netId,x,y,angle:r/100}
+smoothActor(a,x,y,r/100,w.t)
+return Object.assign(a,{t,h,max:human?70:[100,300,50][t],human,exposed,see,raid,cry:cry/10,strike:strike/100})})
+carriers=w.cargo.map(([x,y,angle,slots])=>({x,y,angle,slots}))
+for(let [id,type,angle,muzzle,eject,flight] of w.fire){
+if(id<=n.lastShot)continue
+n.lastShot=id;shots.push({type,angle,muzzle,eject,flight,phase:0,age:0,life:.62})
+if(dist(muzzle,p)<180)playFx('shot',type)}
+follow();ui()}
+function sendIntent(op=0,k=0,end=k,side=false){
+let n=net
+if(!isGuest()||!n.started||n.paused||mode!=='play'||!p.hp||n.client.connectionStatus!=='connected')return
+let dx=n.dx,dy=n.dy
+if(!op&&!dx&&!dy&&Math.abs((n.heading??9)-p.angle)<.02)return
+if(!Number.isInteger(k)||k<0||k>=N||end<0||end>=N)return
+n.heading=p.angle;n.seq++;n.dx=n.dy=0
+if(dx||dy)n.travel.push([n.seq,dx,dy])
+n.client.sendToHost('play',[n.seq,dx,dy,p.angle,op,tool,k,end,+!!side,op===1?aimedHead()?.netId||0:0])}
+function guestAction(k,shift){
+if(showMap||!p.hp)return
+let cellId=key(aim)
+if(k==='e'){let a=nearGate(p)||nearby()
+if(!a)return say('Move closer to supplies or a gate')
+return sendIntent(shift&&a.t===5?11:3,a.k)}
+if(k==='r'&&isCover(tool)){
+let b=pointer.inside&&turnTarget()
+if(b)return sendIntent(10,b.k)
+return rotateWall()}
+if(k==='c'||k==='h')return say('The host manages camp and squad orders')
+let op={r:4,q:5,f:6,u:7,b:8,t:9}[k]
+if(op)sendIntent(op,k==='u'||k==='f'?cellId:0)}
+function guestUpdate(n,dt){
+message-=dt;flash-=dt;hitMark-=dt;impacts=impacts.filter(a=>(a.life-=dt)>0);droplets=droplets.filter(d=>(d.age+=dt)<.39);kick=Math.max(0,kick-10*dt);p.cd-=dt
+if(n.paused||!p.hp||n.client.connectionStatus!=='connected'){ui();return}
+let x=+!!keys.d-!!keys.a,y=+!!keys.s-!!keys.w
+if(raised){yaw+=((keys.arrowright?1:0)-(keys.arrowleft?1:0))*dt*2.2
+let u=Math.cos(yaw),v=Math.sin(yaw);[x,y]=[x*u-y*v,x*v+y*u]}
+let oldX=p.x,oldY=p.y,f=dt*p.speed/Math.max(1,Math.hypot(x,y))
+if(n.travel.length<24)move(p,x*f,y*f)
+n.dx+=p.x-oldX;n.dy+=p.y-oldY;follow();p.angle=facingAim()
+if(n.rate.due(dt*1000))sendIntent()
+if(held&&active!==0&&active!==3&&p.cd<=0&&!tool&&!showMap)shoot()
+shots=shots.filter(s=>(s.age+=dt)<s.life)
+animTime+=dt
+for(let a of [p,...squad,...zs,...carriers]){
+let q=a.motion?.sample()
+if(q)[a.x,a.y,a.angle]=q
+poseStep(a,dt)}
+ui()}
+function networkFrame(dt){
+let n=net,c=n.client,now=performance.now()
+if(c.connectionStatus!=='connected'||!c.playerId||!Object.hasOwn(c.players,c.playerId)){
+if(n.ready){$('netHUD').textContent='Reconnecting…';n.travel=[];n.dx=n.dy=0}
+if(now-n.since>15000)lost('The relay did not respond. Reopen the invitation or try a new room.')
+return}
+n.since=now
+if(c.room!==n.id)return lost('This room already has four players.')
+if(n.host!==c.isHost||n.owner&&n.owner!==c.hostId)return lost('The host is no longer in this room. Ask for a fresh invitation.')
+if(!n.ready){n.owner=c.hostId;n.ready=true;showLobby(n)}
+let count=Object.keys(c.players).length
+if(!n.started&&$('roster'))$('roster').textContent=count+' / 4 connected · '+(n.host?'You are hosting':'The host starts the run')
+if(n.host&&n.started){hostPlayers(n);if(n.rate.due(dt*1000))broadcast(n)}
+if(!n.host){
+let state=c.sharedState
+if(state.run&&state.layer&&state.run!==n.run){n.run=state.run;applyRun(n,state)}
+if(!net)return
+if(n.started&&now-n.last>45000)return lost('The host stopped responding. Try opening the invitation again.')}
+if(n.started){
+let hud=$('netHUD');hud.hidden=false
+hud.textContent=(n.host?'Host':n.name)+' · '+count+'/4 · '+(!n.host&&now-n.last>3200?'Waiting for host':n.paused?'Host paused':!p.hp?'Down · Ask for T revive':'Copy invite')}}
+
+
+
 const $=id=>document.getElementById(id),map=$('map'),ctx=map.getContext('2d'),canvas=()=>Object.assign(document.createElement('canvas'),{width:768,height:432})
 let c=ctx
 const R=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)},line=(x,y,u,v,f,w=1)=>{let n=Math.ceil(Math.hypot(u-x,v-y))||1;for(let i=0;i<=n;i++)R(x+(u-x)*i/n,y+(v-y)*i/n,w,w,f)},oval=(x,y,w,h,f)=>{for(let j=-h;j<=h;j++){let a=Math.round(w*Math.sqrt(1-j*j/(h*h)));R(x-a,y+j,2*a+1,1,f)}},glow=(x,y,r,color)=>{let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');R(x-r,y-r,r*2,r*2,g)}
@@ -1203,7 +1521,7 @@ sinew([0,lean+2.48,23.74+z],[0,lean*.67+2.48,20.8+z],.29,.17,skin)
 sinew([-.27,lean*.69+2.52,20.68+z],[-1.52,lean*.43+1.97,18.59+z],.22,.085,bruise)}
 }
 
-let recoil=a===p?kick:a.recoil||0,heldGun=a.human?0:active
+let recoil=a===p?kick:a.recoil||0,heldGun=a.human?(a.gun||0):active
 let reachGun=a.reload>0?3.31:heldGun?6.63:8.07
 let gunZ=(a.reload>0?18.51:22.19)+z+recoil*.42
 for(let j of [-1,1]){
@@ -1860,7 +2178,7 @@ function coopMenu(){
 mode='coop';document.querySelector('main').classList.remove('title')
 dialog('Two-player co-op','<p><i>One screen · One team</i><br>Stay close. Player 1 leads the run and manages building and equipment. If the leader dies, the run ends.</p><p><i>Player 1</i> · WASD and mouse. Middle drag to orbit. T recruits survivors or revives a nearby teammate. H orders recruits to hold or follow.</p><p><i>Player 2</i> · Arrow keys to move. Tap Enter to shoot the nearest visible enemy. Period reloads and / operates gates or gathers supplies.<br>Controller · Left stick, right trigger, X to reload, A to gather.</p>',[['Start together',()=>begin(true)],['Back',titleScreen]])}
 function teamAction(){
-let close=squad.filter(a=>(!a.joined||a.hp<=0)&&dist(p,a)<56&&clear(p,a,-1,true)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+let close=squad.filter(a=>a.friendly&&(!a.joined||a.hp<=0)&&dist(p,a)<56&&clear(p,a,-1,true)).sort((a,b)=>dist(p,a)-dist(p,b))[0]
 if(!close)return say('Move closer to a survivor or downed teammate')
 if(close.joined){
 if(close.down>0)return say('Revive in '+Math.ceil(close.down)+'s')
@@ -1920,6 +2238,7 @@ for(let a of squad){
 if(!a.joined)continue
 a.down=Math.max(0,a.down-dt);a.recoil=Math.max(0,a.recoil-10*dt)
 if(!a.hp)continue
+if(a.remote){remoteTick(a,dt);continue}
 a.cd-=dt
 if(a.reload>0){a.reload=Math.max(0,a.reload-dt);if(!a.reload)a.loaded=6}
 if(a.player){
@@ -1949,8 +2268,8 @@ if(el.textContent!==msg)el.textContent=msg
 el.hidden=!msg}
 
 
-function reset(){autoGates.clear();let wasDual=!!partner;squad=[];partner=null;guard=false;padButtons=0;gathered=0;secured=false;radioPending=false;droplets=[];yaw=0;orbit=null;meshStamp='';sideways=false;wallStart=null;animTime=0;impacts=[];kick=0;hitMark=0;baseRoom=null;entries.clear();crates=[];burst=null;Object.assign(camp,pos(CAMP));sceneRev=-1;reachRev=-1;routes.clear();
-seed=Date.now()>>>0;tiles={};zs=[];carriers=[];stock=[6,4,4];shots=[];revision=0;wave=1;kills=0;night=false;time=DAY_SECONDS;vision=false;mode='play';started=false;held=false;keys={};message=0;flash=0;camp.hp=100;p={x:camp.x,y:camp.y+52,hp:100,cd:0,reload:0,reloadTime:1.4,loadScale:1,speed:87,pistolRate:1,cap:24,armor:1,angle:-.6};terrain()
+function reset(initialSeed=Date.now()>>>0){autoGates.clear();let wasDual=!!partner;squad=[];partner=null;guard=false;padButtons=0;gathered=0;secured=false;radioPending=false;droplets=[];yaw=0;orbit=null;meshStamp='';sideways=false;wallStart=null;animTime=0;impacts=[];kick=0;hitMark=0;baseRoom=null;entries.clear();crates=[];burst=null;Object.assign(camp,pos(CAMP));sceneRev=-1;reachRev=-1;routes.clear();
+worldSeed=seed=initialSeed;tiles={};zs=[];carriers=[];stock=[6,4,4];shots=[];revision=0;wave=1;kills=0;night=false;time=DAY_SECONDS;vision=false;mode='play';started=false;held=false;keys={};message=0;flash=0;camp.hp=100;p={x:camp.x,y:camp.y+52,hp:100,cd:0,reload:0,reloadTime:1.4,loadScale:1,speed:87,pistolRate:1,cap:24,armor:1,angle:-.6};terrain()
 put(CAMP,'tent');put(CAMP-1,'tent');Object.assign(p,{x:1404,y:818,angle:-Math.PI/2});town();populateTeam();if(wasDual)adjustZoom(raised?2.86:1.43)
 prepareGuns();select(0);$('overlay').hidden=true;ui()}
 function open(k){return k>=0&&k<N&&!tiles[k]}
@@ -1995,7 +2314,7 @@ if(next>=0)return pos(next)}
 
 function move(a,x,y){if(a.x+x>=5&&a.x+x<W-5&&passable(a,cell(a.x+x,a.y)))a.x+=x;if(a.y+y>=6&&a.y+y<H-5&&passable(a,cell(a.x,a.y+y)))a.y+=y}
 function walk(a,b,d){let l=dist(a,b)||1;a.angle=Math.atan2(b.y-a.y,b.x-a.x);d=Math.min(l,d);move(a,(b.x-a.x)/l*d,(b.y-a.y)/l*d)}
-function say(s){$('notice').textContent=s;message=2}
+function say(s){if(acting)return net.client.sendEvent('note',String(s),{to:acting.remote});$('notice').textContent=s;message=2}
 let sideways=false,wallStart=null
 const autoGates=new Set()
 let gateOverride=false
@@ -2087,6 +2406,7 @@ let ok=cells.length>0&&cells.every(k=>valid(k)&&(!sideways||!entries.has(k)))
 let snapped=cells.some(joins)
 return {cells,price,available,ok,snapped,material}}
 function placeWalls(){
+if(isGuest()){let b=turnTarget(),start=wallStart??buildCell(),row=rowKeys();wallStart=null;if(b)return sendIntent(10,b.k);sendIntent(2,start,row[row.length-1],gateAxis(start));return}
 let built=turnTarget()
 if(built){wallStart=null;return turnBuilt(built)}
 let {cells,price,ok,material}=wallPlan()
@@ -2121,9 +2441,9 @@ for(let y of [-6,6])rivet(x+1.45,y,.58)}
 stroke(-6,6,6,-6,'#51321a',2.7);stroke(-6,5.6,6,-6.4,'#cc8851',1.9)
 c.restore()}
 
-function select(i){gateOverride=false;wallStart=null;tool=i;wallButton();[...$('tools').children].forEach((d,j)=>d.classList.toggle('on',j===i))}
+function select(i){if(acting){tool=i;return}gateOverride=false;wallStart=null;tool=i;wallButton();[...$('tools').children].forEach((d,j)=>d.classList.toggle('on',j===i))}
 function valid(k){let a=pos(k);return !((tool===4||tool===5)&&entries.has(k))&&!buildings.some(b=>key(anchorOf(b))===k)&&open(k)&&!crates.some(a=>a.k===k)&&!boxes.some(b=>b.k===k)&&dist(p,a)<96&&clear(p,a)&&dist(a,camp)>(baseRoom?12:28)&&![p,...zs,...carriers,...squad].some(z=>key(z)===k)}
-function build(){if(isCover(tool))return placeWalls();let k=key(aim),m=mat[tool];if(!valid(k))return say('Choose a clear tile within reach');if(!pay(m,cost[tool]))return;playFx('build');if(tool===4)return makeCrate(k);put(k,tool,strength[tool])}
+function build(){if(isGuest()&&tool===4)return sendIntent(2,key(aim));if(isCover(tool))return placeWalls();let k=key(aim),m=mat[tool];if(!valid(k))return say('Choose a clear tile within reach');if(!pay(m,cost[tool]))return;playFx('build');if(tool===4)return makeCrate(k);put(k,tool,strength[tool])}
 const total=()=>stock.reduce((a,b)=>a+b,0)
 function nearby(actor=p,resources=false){let p=actor;return [...crates,...containers.filter(a=>!a.used&&within(p,a.building)),...boxes,...worldObjects.filter(a=>tiles[a.k]===a&&(names.includes(a.t)||a.h))].filter(a=>(!resources||names.includes(a.t)||a.ammo||a.what==='supplies'||a.what==='ammo')&&dist(a,p)<38&&clear(p,a,a.ammo?-1:a.k)).sort((a,b)=>dist(a,p)-dist(b,p))[0]}
 function interact(actor=p,a=nearby(actor)){if(!a)return say('Move closer to supplies or a barricade')
@@ -2155,7 +2475,7 @@ b.append(canvas);let old=c;c=canvas.getContext('2d');c.scale(3,3)
 box(0,0,160,61,3,grad(0,0,0,61,'#444e4b','#798079','#525b56'))
 ellipse(80,53,i?55:23,1.8,'#15191655')
 weaponArt(i,80,31,true);c=old}
-function showWeapon(){
+function showWeapon(){if(acting)return
 let btn=$('tools').children[0],old=c;c=btn.querySelector('canvas').getContext('2d');c.clearRect(0,0,28,28);weaponArt(active,14,14);c=old
 $('gunName').textContent=current().name
 $('rounds').style.setProperty('--tint',current().color)
@@ -2236,6 +2556,7 @@ for(let a of impacts)if(Math.abs(a.x-h.x)<(head||a.head?32:14)&&Math.abs(a.y-top
 impacts.push({target:z,x:h.x,y:top,life:.55,head,dmg})}
 if(!ally){if(head||hitMark<=0)critical=head;hitMark=.145}
 if(head){playFx('head');spatter(z)}
+if(net?.host&&!ally&&z.netId)net.client.sendEvent('impact',[z.netId,dmg,+head,acting?.remote||net.client.playerId])
 if(!z.h)killZombie(z)}
 function discharge3(angle,limit,tip,level,g){
 attention(p,210)
@@ -2455,6 +2776,7 @@ function fireRound(angle,mark){
 let r=rounds();r.loaded--;trace(angle,current(),mark)
 if(!r.loaded)reload()}
 function shoot(){
+if(isGuest()){if(!tool&&p.cd<=0&&!p.reload&&p.hp&&!net.paused){sendIntent(1);p.cd=current().delay;kick=.6}return}
 if(p.reload>0||p.cd>0||burst||tool||mode!=='play')return
 let r=rounds(),g=current()
 if(!r.loaded)return reload()
@@ -2494,7 +2816,7 @@ z.dead=true;kills++
 if(!z.human&&z.t===0&&Math.random()<.05){
 carriers.push({x:z.x,y:z.y,angle:z.angle,slots:[{id:0,count:0},{id:1,count:0}]})
 p.cap+=12;say('New carrier  •  Right click to manage two slots');message=3}}
-function rush(){if(mode!=='play'||night)return;started=true;night=true;remaining=20+wave*4;spawnIn=0;say('Night '+wave+'  •  Survive the swarm')}
+function rush(){if(isGuest())return;if(mode!=='play'||night)return;started=true;night=true;remaining=20+wave*4;spawnIn=0;say('Night '+wave+'  •  Survive the swarm')}
 function damageCamp(z){
 camp.hp=Math.max(0,camp.hp-(z.t===1?8:3))
 if(!camp.hp){revision++;say('Camp overrun  •  Keep moving until dawn');message=4}}
@@ -2552,7 +2874,7 @@ if(p.hp<=0){p.hp=0;ui();return end()}
 if(radioPending&&mode==='play'&&!showMap)return radioCall()
 if(night&&!remaining&&!zs.some(z=>z.raid&&!z.dead))dawn()
 ui()}
-function ui(){objective();teamStatus();
+function ui(){if(acting)return;if(!isGuest())objective();teamStatus();
 let r=rounds(),g=current(),alt=active?0:runGun
 let label=p.reload>0?'Reload '+p.reload.toFixed(1)+'s':r.loaded+' / '+g.mag
 $('ammo').textContent=label
@@ -2567,12 +2889,14 @@ $('hp').value=p.hp;$('ch').value=camp.hp;$('life').textContent=Math.ceil(p.hp)+'
 stock.forEach((v,i)=>$('m'+i).textContent=v)
 $('day').textContent=(night?'NIGHT ':'DAY ')+String(wave).padStart(2,'0')
 $('clock').textContent=night?remaining+zs.filter(z=>z.raid&&!z.dead).length+' left':daylight(time)
-$('phase').textContent=night?'Survive':'Until dusk';$('skip').hidden=night;$('notice').hidden=message<=0
+$('phase').textContent=night?'Survive':'Until dusk';$('skip').hidden=night||isGuest();$('notice').hidden=message<=0
 let gate=nearGate(p),a=nearby(),entry=nearEntry(),fix=repairTarget(),available=displayBuildStock(),fort=fortTarget()
 $('tip').textContent=gate?gateTip(gate):isCover(tool)?wallTip():fort?fortHint(fort):fix&&(!tool||key(aim)===fix.k)?repairHint(fix,available):tool?'Place '+types[tool].toLowerCase()+'  ·  '+cost[tool]+' '+names[mat[tool]].toLowerCase()+' ('+available[mat[tool]]+' available)  ·  Right click for '+g.name:entry&&(!a||a.h)?baseTip():a?'[E] '+(a.crate?'Open storage':a.what?'Take '+lootName(a):a.ammo?'Collect '+guns[a.id].box+' '+guns[a.id].type:a.h?'Dismantle '+types[a.t]:'Gather '+(a.qty??4)+' '+a.t):!r.loaded&&!r.reserve?'Out of '+g.type+'  •  '+'[Q] Switch to pistol':baseTip()}
 function dialog(title,body,options){orbit=null;wallStart=null;held=false;keys={};$('overlay').hidden=false;$('panel').innerHTML='<h2>'+title+'</h2>'+body;options.forEach(([s,f])=>{let b=document.createElement('button');b.textContent=s;b.onclick=f;$('panel').append(b)})}
 function resume(){if(mode==='guide')return titleScreen();mode='play';$('overlay').hidden=true;ui()}
 function pauseGame(){
+if(mode==='online'||mode==='disconnected'||mode==='connecting'||mode==='lobby')return leaveRoom()
+if(net&&mode==='play')return onlinePause()
 if(mode==='radio'||mode==='carrier'||mode==='storage'||mode==='pause')return resume()
 if(mode==='coop'||mode==='shop'||mode==='armory'||mode==='guide')return titleScreen()
 if(mode==='title')return guideTitle()
@@ -2619,6 +2943,7 @@ b.onclick=()=>equip(i);$('kits').append(b)})
 function end(){
 if(mode!=='play'||p.hp>0)return
 mode='dead'
+if(net?.host){broadcast(net);discardNet()}
 let reward=5+kills+10*(wave-1)
 points+=reward;saveProgress()
 dialog('You died','<p>'+kills+' infected killed · '+(wave-1)+' nights survived</p><div class="balance">Run reward <i>+'+reward+' PT</i></div><p>5 for the run + 1 per kill + 10 per night survived</p><div class="balance">Available points <i>'+points+' PT</i></div>'+saveNote(),[['Main menu  /  Spend points',()=>{reset();titleScreen()}],['Retry with '+gear[equipped][0],()=>begin(!!partner)]])}
@@ -2917,21 +3242,21 @@ function point(e){pointer.inside=true;let b=map.getBoundingClientRect();pointer.
 map.onpointermove=e=>{if(orbit!==null&&raised&&mode==='play'){yaw+=(e.clientX-orbit)*.008;orbit=e.clientX}point(e)};map.onpointerleave=()=>pointer.inside=false
 map.onwheel=e=>{if(mode!=='play'||showMap)return;e.preventDefault();point(e);adjustZoom(zoom+(e.deltaY<0?.1:-.1))}
 map.oncontextmenu=e=>e.preventDefault()
-map.onpointerdown=e=>{enableAudio();if(mode!=='play')return;if(showMap){showMap=false;return}point(e);if(e.button===1&&raised){e.preventDefault();orbit=e.clientX;if(e.isTrusted)map.setPointerCapture(e.pointerId);return}if(e.button===2){e.preventDefault();let z=carrierAt(aim);if(z)return showCarrier(z);return select(0)}if(e.button!==0)return;started=true;if(isCover(tool)){wallStart=buildCell();if(e.isTrusted)map.setPointerCapture(e.pointerId);return}if(tool)build();else {held=active===1||active===2;p.angle=facingAim();if(p.cd<=0)shoot()}}
+map.onpointerdown=e=>{enableAudio();if(mode!=='play')return;if(showMap){showMap=false;return}point(e);if(e.button===1&&raised){e.preventDefault();orbit=e.clientX;if(e.isTrusted)map.setPointerCapture(e.pointerId);return}if(e.button===2){e.preventDefault();let z=carrierAt(aim);if(z)return isGuest()?say('The host manages cargo'):showCarrier(z);return select(0)}if(e.button!==0)return;started=true;if(isCover(tool)){wallStart=buildCell();if(e.isTrusted)map.setPointerCapture(e.pointerId);return}if(tool)build();else {held=active===1||active===2;p.angle=facingAim();if(p.cd<=0)shoot()}}
 window.onpointerup=e=>{if(e.button===1){orbit=null;return}held=false;if(wallStart!==null&&e.button===0){point(e);if(mode==='play'&&!showMap&&isCover(tool)&&pointer.x>=0&&pointer.x<768&&pointer.y>=0&&pointer.y<432)placeWalls();wallStart=null;ui()}};map.onpointercancel=()=>{orbit=null;wallStart=null;held=false}
-window.onkeydown=e=>{if(e.repeat)return;let k=e.key.toLowerCase();if(k==='escape')return pauseGame();if(mode==='title'&&k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();return begin()}if(mode!=='play')return;if(!showMap&&k==='t')return teamAction();if(!showMap&&k==='h')return toggleGuard();if(partner&&(k.startsWith('arrow')||['enter','.','/'].includes(k))){e.preventDefault();keys[k]=true;if(!showMap){if(k==='enter')teamShot(partner);if(k==='.')teamReload(partner);if(k==='/')teamGather()}return}keys[k]=true;if(k==='g'){raised=!raised;wallStart=null;orbit=null;adjustZoom(raised?2.86:1.43);say(raised?(partner?'Third person  ·  Middle drag to turn':'Third person  ·  ← → to turn'):'Overhead view  ·  G to return')}if(k==='arrowleft'||k==='arrowright'){e.preventDefault();started=true}if('wasd'.includes(k))started=true;if(k==='u'&&!showMap)reinforce();if(k==='f'&&!showMap)repair();if(k==='c')relocate();if(k==='b')board();if(k==='e'&&!showMap){started=true;let gate=nearGate(p);if(gate){if(e.shiftKey)dismantle(gate);else gateChange(gate,!gate.opened)}else interact()}if(k==='r'){if(isCover(tool)&&!showMap){let built=pointer.inside&&wallStart===null&&turnTarget();if(built)turnBuilt(built);else rotateWall()}else reload()};if(k==='q')switchWeapon();if(k==='='||k==='+')adjustZoom(zoom+.1);if(k==='-')adjustZoom(zoom-.1);if(k==='m'){showMap=!showMap;held=false;wallStart=null};if(k==='v')vision=!vision;if('123456'.includes(k))select(+k-1);ui()}
+window.onkeydown=e=>{if(e.repeat)return;let k=e.key.toLowerCase();if(k==='escape')return pauseGame();if(mode==='title'&&k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();return begin()}if(mode!=='play')return;if(isGuest()&&['e','r','c','b','q','u','f','t','h'].includes(k))return guestAction(k,e.shiftKey);if(!showMap&&k==='t')return teamAction();if(!showMap&&k==='h')return toggleGuard();if(partner&&(k.startsWith('arrow')||['enter','.','/'].includes(k))){e.preventDefault();keys[k]=true;if(!showMap){if(k==='enter')teamShot(partner);if(k==='.')teamReload(partner);if(k==='/')teamGather()}return}keys[k]=true;if(k==='g'){raised=!raised;wallStart=null;orbit=null;adjustZoom(raised?2.86:1.43);say(raised?(partner?'Third person  ·  Middle drag to turn':'Third person  ·  ← → to turn'):'Overhead view  ·  G to return')}if(k==='arrowleft'||k==='arrowright'){e.preventDefault();started=true}if('wasd'.includes(k))started=true;if(k==='u'&&!showMap)reinforce();if(k==='f'&&!showMap)repair();if(k==='c')relocate();if(k==='b')board();if(k==='e'&&!showMap){started=true;let gate=nearGate(p);if(gate){if(e.shiftKey)dismantle(gate);else gateChange(gate,!gate.opened)}else interact()}if(k==='r'){if(isCover(tool)&&!showMap){let built=pointer.inside&&wallStart===null&&turnTarget();if(built)turnBuilt(built);else rotateWall()}else reload()};if(k==='q')switchWeapon();if(k==='='||k==='+')adjustZoom(zoom+.1);if(k==='-')adjustZoom(zoom-.1);if(k==='m'){showMap=!showMap;held=false;wallStart=null};if(k==='v')vision=!vision;if('123456'.includes(k))select(+k-1);ui()}
 window.onkeyup=e=>keys[e.key.toLowerCase()]=false
-window.onblur=()=>{if(started&&mode==='play')pauseGame()}
+window.onblur=()=>{if(net){held=false;keys={};wallStart=null;orbit=null;return}if(started&&mode==='play')pauseGame()}
 document.addEventListener('click',e=>e.target.closest('button')?.blur())
 let prev=0
-function frame(now){let dt=Math.min(.04,(now-prev)/1000);prev=now;if(mode==='play'&&started)update(dt);if(mode==='play')draw(now/1000);requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.04,(now-prev)/1000);prev=now;if(net)networkFrame(dt);if(mode==='play'&&started){if(isGuest())guestUpdate(net,dt);else if(!net||net.client.connectionStatus==='connected')update(dt)}if(mode==='play')draw(now/1000);requestAnimationFrame(frame)}
 function begin(dual=false){enableAudio();if(mode!=='title')reset();if(dual===true){partner=addSurvivor('P2',1436,818,'#7feaff','#236087',true);adjustZoom(raised?1.72:1.6)}gear[equipped][3]();prepareGuns();ui();document.querySelector('main').classList.remove('title');mode='play';$('overlay').hidden=true;started=true;updateMusic();follow();say(dual?'P2  ·  Arrows move  ·  Enter fires  ·  / gathers':'[T] Recruit survivors  ·  [H] Hold or follow');ui()}
 function titleScreen(){
 mode='title';document.querySelector('main').classList.add('title')
 $('overlay').hidden=false
-$('panel').innerHTML='<div class="eyebrow">◆ &nbsp; L A S T &nbsp; C A M P</div><h1>DUSK</h1><p>A virus took the city. At the edge of a ruined university, the dead stir at every sound. Who can you trust?<br><i>Claim a base and gather four materials.</i></p><button onclick="begin()">Start game <span>'+gear[equipped][0]+' ▶</span></button><button onclick="coopMenu()">Local co-op <span>2 players ▶</span></button><button onclick="armory()">Armory <span>'+guns[primary].name+'</span></button><button onclick="shop()">Starting kits <span>'+points+' PT</span></button><button onclick="guideTitle()">Field guide <span>↗</span></button>'+saveNote()
+$('panel').innerHTML='<div class="eyebrow">◆ &nbsp; L A S T &nbsp; C A M P</div><h1>DUSK</h1><p>A virus took the city. At the edge of a ruined university, the dead stir at every sound. Who can you trust?<br><i>Claim a base and gather four materials.</i></p><button onclick="begin()">Start game <span>'+gear[equipped][0]+' ▶</span></button><button onclick="onlineMenu()">Online co-op <span>Invite friends ▶</span></button><button onclick="coopMenu()">Local co-op <span>2 players ▶</span></button><button onclick="armory()">Armory <span>'+guns[primary].name+'</span></button><button onclick="shop()">Starting kits <span>'+points+' PT</span></button><button onclick="guideTitle()">Field guide <span>↗</span></button>'+saveNote()
 }
 function guideTitle(){document.querySelector('main').classList.remove('title');mode='play';pauseGame();mode='guide';$('panel').lastElementChild.textContent='Back to main menu   [Esc]'}
-reset();titleScreen();requestAnimationFrame(frame)
+reset();titleScreen();if(validRoom(roomId()))onlineMenu();requestAnimationFrame(frame)
 </script></html>
 
